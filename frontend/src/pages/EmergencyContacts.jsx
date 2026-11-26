@@ -6,6 +6,7 @@ import BlurFade from '../components/magic/BlurFade';
 import ConfirmDialog from '../components/ConfirmDialog';
 import api from '../api/axios';
 import { useToast } from '../context/useToast';
+import { sendSos } from '../api/emergency';
 import { sosFailedMessage, sosSentMessage } from '../lib/sosOutcome';
 import SmoothInput from '../components/SmoothInput';
 import { tr } from '../i18n';
@@ -92,8 +93,7 @@ export default function EmergencyContacts() {
   async function triggerSos() {
     setSosMsg('');
     try {
-      const res = await api.post('/emergency/sos');
-      const sent = sosSentMessage(res.data);
+      const sent = sosSentMessage(await sendSos());
       setSosSent(sent.ok);
       setSosMsg(sent.text);
     } catch (err) {

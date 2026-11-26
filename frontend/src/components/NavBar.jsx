@@ -6,6 +6,7 @@ import { useToast } from '../context/useToast';
 import { useTheme } from '../context/useTheme';
 import ConfirmDialog from './ConfirmDialog';
 import api from '../api/axios';
+import { sendSos } from '../api/emergency';
 import { useSosCountdown } from '../lib/useSosCountdown';
 import { SOS_NOTICE_MS, sosFailedMessage, sosSentMessage } from '../lib/sosOutcome';
 import { tr } from '../i18n';
@@ -117,8 +118,7 @@ export default function NavBar() {
   async function triggerSos() {
     setSending(true);
     try {
-      const res = await api.post('/emergency/sos');
-      const sent = sosSentMessage(res.data);
+      const sent = sosSentMessage(await sendSos());
       if (sent.ok) {
         setSosSent(true);
         setTimeout(() => setSosSent(false), 5000);

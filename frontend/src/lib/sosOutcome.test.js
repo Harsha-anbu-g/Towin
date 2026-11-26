@@ -38,14 +38,47 @@ describe('sosSentMessage', () => {
     expect(sent.text).toContain('Could not send SOS')
   })
 
-  it('keeps the old sentence for a server that answers with no body', () => {
-    expect(sosSentMessage('')).toEqual({ ok: true, text: 'SOS sent to all emergency contacts.' })
-    expect(sosSentMessage(undefined).ok).toBe(true)
+  it('never reports an answer it cannot read as sent', () => {
+    // A wifi sign-in page answers 200 with a page of HTML. So does anything
+    // else that is not our server. None of that is an SOS that went out.
+    const unreadable = [
+      '',
+      undefined,
+      null,
+      '<html>Sign in to this network</html>',
+      {},
+      { contactsTexted: 2 },
+      { contactsTexted: '2', contactsTotal: '2', familyAlerted: true },
+      { contactsTexted: -1, contactsTotal: 2 },
+      { contactsTexted: 1.5, contactsTotal: 2 },
+    ]
+
+    for (const answer of unreadable) {
+      expect(sosSentMessage(answer)).toEqual({
+        ok: false,
+        text: 'Could not send SOS. Please call your emergency contact directly.',
+      })
+    }
+  })
+
+  it('points to the emergency number when nobody is on file, whatever the status said', () => {
+    const sent = sosSentMessage({ contactsTexted: 0, contactsTotal: 0, familyAlerted: false })
+
+    expect(sent.ok).toBe(false)
+    expect(sent.text).toContain('no emergency contacts')
+    expect(sent.text).toContain('local emergency number')
+  })
+
+  it('counts family only when the server says so outright', () => {
+    const sent = sosSentMessage({ contactsTexted: 0, contactsTotal: 2, familyAlerted: 'yes' })
+
+    expect(sent.text).toBe('Could not send SOS. Please call your emergency contact directly.')
   })
 })
 
 describe('sosFailedMessage', () => {
-  const refused = (data) => ({ response: { data } })
+  const refused = (data, status) => ({ response: { data, status } })
+  const CALL = 'Could not send SOS. Please call your emergency contact directly.'
 
   it('points to the emergency number when nobody is on file', () => {
     const text = sosFailedMessage(refused({ contactsTexted: 0, contactsTotal: 0, familyAlerted: false, message: 'server words' }))
@@ -61,8 +94,20 @@ describe('sosFailedMessage', () => {
   })
 
   it("passes on the server's own words for a second press within a minute", () => {
-    expect(sosFailedMessage(refused({ message: 'Your alert was already sent.', status: 429 })))
+    expect(sosFailedMessage(refused({ message: 'Your alert was already sent.' }, 429)))
       .toBe('Your alert was already sent.')
+  })
+
+  it('lets no other answer replace the instruction to call', () => {
+    expect(sosFailedMessage(refused({ message: 'Something went wrong.' }, 500))).toBe(CALL)
+    expect(sosFailedMessage(refused({ message: 'Sign in to continue.' }, 403))).toBe(CALL)
+    expect(sosFailedMessage(refused('<html>Bad gateway</html>', 502))).toBe(CALL)
+  })
+
+  it('shows only a short plain sentence from the server, never anything else', () => {
+    expect(sosFailedMessage(refused({ message: { nested: true } }, 429))).toBe(CALL)
+    expect(sosFailedMessage(refused({ message: '   ' }, 429))).toBe(CALL)
+    expect(sosFailedMessage(refused({ message: 'x'.repeat(5000) }, 429)).length).toBeLessThanOrEqual(200)
   })
 
   it('says to call the contact when nothing came back at all', () => {
