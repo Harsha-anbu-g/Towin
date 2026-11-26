@@ -40,6 +40,8 @@ class SosServiceTest {
     @Mock com.towinly.family.repository.FamilyAlertRepository familyAlertRepository;
     @Mock com.towinly.connection.repository.ConnectionRepository connectionRepository;
     @Mock com.towinly.common.repository.UserRepository userRepository;
+    @Mock com.towinly.notification.service.ExpoPushService expoPushService;
+    @Mock com.towinly.block.service.BlockService blockService;
 
     @InjectMocks SosService sosService;
 
@@ -121,8 +123,11 @@ class SosServiceTest {
             assertThat(from.getAllValues())
                     .extracting(PhoneNumber::getEndpoint)
                     .containsOnly("+15550009999");
+            // The text says why this person got it and from where, so a
+            // message from an unknown number can be acted on.
             assertThat(body.getAllValues()).allSatisfy(b ->
-                    assertThat(b).contains("URGENT").contains("immediate help"));
+                    assertThat(b).contains("URGENT").contains("immediate help")
+                            .contains("emergency contact").contains("Towinly"));
             verify(creator, times(2)).create();
         }
     }

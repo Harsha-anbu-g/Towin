@@ -1,6 +1,8 @@
 package com.towinly.emergency.service;
 
+import com.towinly.block.service.BlockService;
 import com.towinly.common.entity.User;
+import com.towinly.common.enums.FamilyLinkStatus;
 import com.towinly.common.exception.RateLimitException;
 import com.towinly.common.repository.UserRepository;
 import com.towinly.connection.entity.Connection;
@@ -8,8 +10,10 @@ import com.towinly.connection.repository.ConnectionRepository;
 import com.towinly.emergency.entity.EmergencyContact;
 import com.towinly.emergency.security.SosRateLimiter;
 import com.towinly.family.entity.FamilyAlert;
+import com.towinly.family.entity.FamilyLink;
 import com.towinly.family.repository.FamilyAlertRepository;
 import com.towinly.family.repository.FamilyLinkRepository;
+import com.towinly.notification.service.ExpoPushService;
 import com.twilio.Twilio;
 import com.twilio.rest.api.v2010.account.Message;
 import com.twilio.rest.api.v2010.account.MessageCreator;
@@ -23,8 +27,11 @@ import org.mockito.MockedStatic;
 import org.mockito.MockitoAnnotations;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,6 +40,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -40,6 +48,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -54,11 +63,14 @@ class SosServiceFamilyAlertsTest {
     @Mock FamilyAlertRepository familyAlertRepository;
     @Mock ConnectionRepository connectionRepository;
     @Mock UserRepository userRepository;
+    @Mock ExpoPushService expoPushService;
+    @Mock BlockService blockService;
 
     @InjectMocks SosService sosService;
 
     UUID elderId = UUID.randomUUID();
     User elder;
+    List<UUID> familyIds = List.of();
 
     @BeforeEach
     void setUp() {
@@ -68,6 +80,7 @@ class SosServiceFamilyAlertsTest {
         ReflectionTestUtils.setField(sosService, "fromNumber", "");
         elder = User.builder().id(elderId).username("marge").fullName("Marge Elder").build();
         when(userRepository.getReferenceById(elderId)).thenReturn(elder);
+        when(userRepository.findById(elderId)).thenReturn(Optional.of(elder));
         when(contactService.getContactEntities(elderId)).thenReturn(List.of());
     }
 
@@ -75,6 +88,16 @@ class SosServiceFamilyAlertsTest {
         // Only ACTIVE links gate family alerts (pending/declined/revoked never do).
         when(familyLinkRepository.countByElderIdAndStatusIn(eq(elderId), anyCollection()))
                 .thenReturn(count);
+        List<FamilyLink> links = new ArrayList<>();
+        for (long i = 0; i < count; i++) {
+            links.add(FamilyLink.builder()
+                    .elder(elder)
+                    .familyUser(User.builder().id(UUID.randomUUID()).build())
+                    .status(FamilyLinkStatus.ACTIVE)
+                    .build());
+        }
+        familyIds = links.stream().map(link -> link.getFamilyUser().getId()).toList();
+        when(familyLinkRepository.findByElderIdAndStatus(elderId, FamilyLinkStatus.ACTIVE)).thenReturn(links);
     }
 
     private FamilyAlert savedAlert() {
@@ -117,6 +140,59 @@ class SosServiceFamilyAlertsTest {
         assertThat(outcome.contactsTexted()).isZero();
         assertThat(outcome.reachedAnyone()).isTrue();
         verify(sosRateLimiter, never()).forgetCooldown(any());
+    }
+
+    // ── an SOS also rings the family's phones ───────────────────────────────
+
+    @Test
+    void triggerSos_pingsThePhoneOfEveryFamilyMember() {
+        activeLinks(2);
+
+        sosService.triggerSos(elderId);
+
+        // Name on top, a fixed sentence under it, like every other ping.
+        for (UUID familyId : familyIds) {
+            verify(expoPushService).sendToUser(eq(familyId), eq("Marge Elder"),
+                    contains("SOS"), eq(Map.of("type", "family_alert")));
+        }
+    }
+
+    @Test
+    void triggerSos_doesNotPingAFamilyMemberBehindABlock() {
+        activeLinks(2);
+        UUID blocked = familyIds.get(0);
+        when(blockService.hiddenFor(elderId)).thenReturn(Set.of(blocked));
+
+        SosService.SosOutcome outcome = sosService.triggerSos(elderId);
+
+        verify(expoPushService, never()).sendToUser(eq(blocked), any(), any(), any());
+        verify(expoPushService).sendToUser(eq(familyIds.get(1)), any(), any(), any());
+        assertThat(outcome.familyAlerted()).isTrue();
+    }
+
+    @Test
+    void triggerSos_whenNoFamilyMemberCanSeeTheAlert_doesNotCountAsReachingAnyone() {
+        // The row is still written (an ACTIVE link exists), but the only family
+        // member is behind a block, and FamilyService.getAlerts hides it from them.
+        activeLinks(1);
+        when(blockService.hiddenFor(elderId)).thenReturn(Set.copyOf(familyIds));
+
+        SosService.SosOutcome outcome = sosService.triggerSos(elderId);
+
+        assertThat(outcome.familyAlerted()).isFalse();
+        assertThat(outcome.reachedAnyone()).isFalse();
+        verify(expoPushService, never()).sendToUser(any(), any(), any(), any());
+        verify(sosRateLimiter).forgetCooldown(elderId);
+    }
+
+    @Test
+    void onlyAnSosPingsFamilyPhones() {
+        // A quiet spell, a first meeting and a reunion are news, not an emergency.
+        activeLinks(1);
+
+        sosService.sendInactivityAlert(elder);
+
+        verifyNoInteractions(expoPushService);
     }
 
     @Test

@@ -631,8 +631,6 @@ export default {
     "பதிவிட முடியவில்லை.",
   "Failed to save. Try again.":
     "சேமிக்க முடியவில்லை. மீண்டும் முயலுங்கள்.",
-  "Failed to send SOS.":
-    "SOS அனுப்ப முடியவில்லை.",
   "Fair":
     "சுமார்",
   "Family":
@@ -1623,6 +1621,8 @@ export default {
     "SOS அனுப்பப்பட்டது",
   "SOS sent to all emergency contacts.":
     "எல்லா அவசரத் தொடர்புகளுக்கும் SOS அனுப்பப்பட்டது.",
+  "SOS sent to {sent} of your {total} emergency contacts. Call them to be sure.":
+    "உங்கள் {total} அவசரத் தொடர்புகளில் {sent} பேருக்கு SOS அனுப்பப்பட்டது. உறுதிசெய்ய அவர்களை அழையுங்கள்.",
   "SOS: Call All Contacts Now":
     "SOS: எல்லாத் தொடர்புகளையும் இப்போதே அழை",
   "Safety Concern":
@@ -2427,6 +2427,8 @@ export default {
     "எல்லாவற்றையும் கண்டுபிடித்துவிட்டீர்கள்!",
   "You got {matchedCount} of {PAIRS}. Streak still counts!":
     "{PAIRS}-இல் {matchedCount} கண்டுபிடித்தீர்கள். தொடர் இப்போதும் கணக்கில் வரும்!",
+  "You have no emergency contacts yet, so no one was alerted. Please call your local emergency number.":
+    "உங்களுக்கு இன்னும் அவசரத் தொடர்புகள் இல்லை, அதனால் யாருக்கும் எச்சரிக்கை போகவில்லை. உங்கள் பகுதியின் அவசர எண்ணை அழையுங்கள்.",
   "You have no friendships yet. Once you do, you choose here which ones your family can see.":
     "உங்களுக்கு இன்னும் நட்புகள் இல்லை. நட்புகள் வந்ததும், உங்கள் குடும்பம் எவற்றைப் பார்க்கலாம் என்று இங்கே தேர்ந்தெடுப்பீர்கள்.",
   "You have not saved a copy yet.":
@@ -2477,6 +2479,8 @@ export default {
     "நீங்கள், உங்கள் குடும்பம், {helperName} எல்லோரும் ஒரே குறிப்புகளைப் பார்க்கிறீர்கள்.",
   "Your *Trust* Score":
     "உங்கள் *நம்பிக்கை* மதிப்பெண்",
+  "Your family will see your alert in Towinly. No text message was sent. If it is urgent, call them now.":
+    "உங்கள் குடும்பத்தினர் Towinly-இல் உங்கள் எச்சரிக்கையைப் பார்ப்பார்கள். குறுஞ்செய்தி எதுவும் அனுப்பப்படவில்லை. அவசரம் என்றால், இப்போதே அவர்களை அழையுங்கள்.",
   "Your Name":
     "உங்கள் பெயர்",
   "Your Sealed box is kept shut by your password, and this account signs in with Google. Please set a password first, then come back.":

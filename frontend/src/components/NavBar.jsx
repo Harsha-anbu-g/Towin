@@ -7,6 +7,7 @@ import { useTheme } from '../context/useTheme';
 import ConfirmDialog from './ConfirmDialog';
 import api from '../api/axios';
 import { useSosCountdown } from '../lib/useSosCountdown';
+import { SOS_NOTICE_MS, sosFailedMessage, sosSentMessage } from '../lib/sosOutcome';
 import { tr } from '../i18n';
 import LanguagePicker from './LanguagePicker';
 
@@ -116,15 +117,18 @@ export default function NavBar() {
   async function triggerSos() {
     setSending(true);
     try {
-      await api.post('/emergency/sos');
-      setSosSent(true);
-      setTimeout(() => setSosSent(false), 5000);
+      const res = await api.post('/emergency/sos');
+      const sent = sosSentMessage(res.data);
+      if (sent.ok) {
+        setSosSent(true);
+        setTimeout(() => setSosSent(false), 5000);
+      } else {
+        // Not everyone was reached. Say exactly who, instead of "Help sent".
+        toast.warn(sent.text, { duration: SOS_NOTICE_MS });
+      }
     } catch (err) {
       setSosSent(false);
-      toast.error(
-        err?.response?.data?.message ||
-        tr('Could not send SOS. Please call your emergency contact directly.')
-      );
+      toast.error(sosFailedMessage(err), { duration: SOS_NOTICE_MS });
     }
     finally { setSending(false); }
   }

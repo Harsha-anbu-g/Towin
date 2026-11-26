@@ -631,8 +631,6 @@ export default {
     "Échec de la publication.",
   "Failed to save. Try again.":
     "Échec de l'enregistrement. Réessayez.",
-  "Failed to send SOS.":
-    "Échec de l'envoi du SOS.",
   "Fair":
     "Moyen",
   "Family":
@@ -1623,6 +1621,8 @@ export default {
     "SOS envoyé",
   "SOS sent to all emergency contacts.":
     "SOS envoyé à tous vos contacts d'urgence.",
+  "SOS sent to {sent} of your {total} emergency contacts. Call them to be sure.":
+    "SOS envoyé à {sent} de vos {total} contacts d'urgence. Appelez-les pour en être sûr.",
   "SOS: Call All Contacts Now":
     "SOS : appeler tous les contacts maintenant",
   "Safety Concern":
@@ -2427,6 +2427,8 @@ export default {
     "Vous les avez toutes trouvées!",
   "You got {matchedCount} of {PAIRS}. Streak still counts!":
     "Vous en avez trouvé {matchedCount} sur {PAIRS}. La série compte quand même!",
+  "You have no emergency contacts yet, so no one was alerted. Please call your local emergency number.":
+    "Vous n'avez pas encore de contact d'urgence, donc personne n'a été prévenu. Appelez le numéro d'urgence de votre région.",
   "You have no friendships yet. Once you do, you choose here which ones your family can see.":
     "Vous n'avez pas encore d'amitiés. Quand vous en aurez, vous choisirez ici celles que votre famille peut voir.",
   "You have not saved a copy yet.":
@@ -2477,6 +2479,8 @@ export default {
     "Vous, votre famille et {helperName} voyez tous les mêmes notes.",
   "Your *Trust* Score":
     "Votre score de *confiance*",
+  "Your family will see your alert in Towinly. No text message was sent. If it is urgent, call them now.":
+    "Votre famille verra votre alerte dans Towinly. Aucun SMS n'a été envoyé. Si c'est urgent, appelez vos proches maintenant.",
   "Your Name":
     "Votre nom",
   "Your Sealed box is kept shut by your password, and this account signs in with Google. Please set a password first, then come back.":
