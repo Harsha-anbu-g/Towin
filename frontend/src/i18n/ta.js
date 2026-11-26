@@ -903,6 +903,8 @@ export default {
     "யோசனை",
   "If an account exists for that email, we've sent a link to reset your password. Be sure to check your Spam folder.":
     "அந்த மின்னஞ்சலுக்குக் கணக்கு இருந்தால், கடவுச்சொல்லை மீட்டமைக்க இணைப்பை அனுப்பியுள்ளோம். உங்கள் Spam கோப்புறையையும் பாருங்கள்.",
+  "If no one calls you back in a few minutes, call them.":
+    "சில நிமிடங்களில் யாரும் உங்களைத் திரும்ப அழைக்கவில்லை என்றால், அவர்களை அழையுங்கள்.",
   "If this was not your idea, undo it":
     "இது உங்கள் யோசனை இல்லையென்றால், அதைச் செயல்தவிர்க்கவும்",
   "If you say yes: {on}":

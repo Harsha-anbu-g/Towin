@@ -903,6 +903,8 @@ export default {
     "Idée",
   "If an account exists for that email, we've sent a link to reset your password. Be sure to check your Spam folder.":
     "Si un compte existe pour ce courriel, nous avons envoyé un lien pour réinitialiser votre mot de passe. Pensez à regarder dans vos pourriels.",
+  "If no one calls you back in a few minutes, call them.":
+    "Si personne ne vous rappelle dans quelques minutes, appelez-les.",
   "If this was not your idea, undo it":
     "Si ce n'était pas votre idée, annulez-le",
   "If you say yes: {on}":

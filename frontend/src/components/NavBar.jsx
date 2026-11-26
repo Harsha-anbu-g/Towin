@@ -122,6 +122,7 @@ export default function NavBar() {
       if (sent.ok) {
         setSosSent(true);
         setTimeout(() => setSosSent(false), 5000);
+        toast.success(sent.text, { duration: SOS_NOTICE_MS });
       } else {
         // Not everyone was reached. Say exactly who, instead of "Help sent".
         toast.warn(sent.text, { duration: SOS_NOTICE_MS });
