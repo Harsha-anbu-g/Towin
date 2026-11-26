@@ -40,20 +40,42 @@ public class SosService {
     @Value("${twilio.from-number:}")
     private String fromNumber;
 
-    public void triggerSos(UUID elderId) {
+    /**
+     * What one SOS actually did. A text counts once the SMS provider accepted it,
+     * which is not the same as the contact having read it.
+     */
+    public record SosOutcome(int contactsTexted, int contactsTotal, boolean familyAlerted) {
+        public boolean reachedAnyone() {
+            return contactsTexted > 0 || familyAlerted;
+        }
+    }
+
+    public SosOutcome triggerSos(UUID elderId) {
         sosRateLimiter.check(elderId);
         List<EmergencyContact> contacts = contactService.getContactEntities(elderId);
+        int contactsTexted = 0;
         if (contacts.isEmpty()) {
             log.warn("SOS triggered by elder {} but no emergency contacts found", elderId);
         } else {
-            contacts.forEach(contact -> sendSms(contact.getPhone(),
-                    "URGENT: Your contact needs immediate help. Please check on them right away."));
-            log.info("SOS sent to {} contacts for elder {}", contacts.size(), elderId);
+            for (EmergencyContact contact : contacts) {
+                if (sendSms(contact.getPhone(),
+                        "URGENT: Your contact needs immediate help. Please check on them right away.")) {
+                    contactsTexted++;
+                }
+            }
+            log.info("SOS sent to {} of {} contacts for elder {}", contactsTexted, contacts.size(), elderId);
         }
         // In-app family alert (never email/SMS): elder-level safety, always written.
-        recordFamilyAlert(elderId, () -> userRepository.getReferenceById(elderId),
+        boolean familyAlerted = recordFamilyAlert(elderId, () -> userRepository.getReferenceById(elderId),
                 FamilyAlertType.SOS,
                 "Pressed the SOS button and may need help right away.");
+        SosOutcome outcome = new SosOutcome(contactsTexted, contacts.size(), familyAlerted);
+        if (!outcome.reachedAnyone()) {
+            // Nobody was told, so the next press must not be answered "already sent".
+            sosRateLimiter.forgetCooldown(elderId);
+            log.warn("SOS from elder {} reached no one", elderId);
+        }
+        return outcome;
     }
 
     public void notifyFirstMeet(UUID elderId, UUID connectionId) {
@@ -130,28 +152,33 @@ public class SosService {
                 "Has not been active on Towinly for " + INACTIVITY_DAYS + " days. A check-in may help.");
     }
 
-    /** Writes one family_alerts row iff the elder has >=1 ACTIVE family link. In-app only. */
-    private void recordFamilyAlert(UUID elderId, Supplier<User> elderRef,
-                                   FamilyAlertType type, String body) {
+    /**
+     * Writes one family_alerts row iff the elder has >=1 ACTIVE family link. In-app only.
+     * @return true when a row was written
+     */
+    private boolean recordFamilyAlert(UUID elderId, Supplier<User> elderRef,
+                                      FamilyAlertType type, String body) {
         long activeLinks = familyLinkRepository.countByElderIdAndStatusIn(
                 elderId, List.of(FamilyLinkStatus.ACTIVE));
-        if (activeLinks == 0) return;
+        if (activeLinks == 0) return false;
         familyAlertRepository.save(FamilyAlert.builder()
                 .elder(elderRef.get())
                 .type(type.name())
                 .body(body)
                 .build());
         log.info("Family alert {} recorded for elder {}", type, elderId);
+        return true;
     }
 
     private String displayName(User user) {
         return DisplayNameResolver.fromUser(user);
     }
 
-    private void sendSms(String toNumber, String body) {
+    /** @return true when the SMS provider accepted the text; false when it was suppressed or refused */
+    private boolean sendSms(String toNumber, String body) {
         if (accountSid.isBlank() || authToken.isBlank() || fromNumber.isBlank()) {
             log.info("Twilio not configured — SMS suppressed (dev mode)");
-            return;
+            return false;
         }
         try {
             com.twilio.Twilio.init(accountSid, authToken);
@@ -161,8 +188,10 @@ public class SosService {
                     body
             ).create();
             log.info("SMS sent successfully");
+            return true;
         } catch (Exception e) {
             log.error("Failed to send SMS: {}", e.getMessage());
+            return false;
         }
     }
 }

@@ -57,8 +57,10 @@ public class SosRateLimiter implements SweepableRateLimiter {
             }
             if (existing.lastRequestAt != null
                     && existing.lastRequestAt.plusSeconds(COOLDOWN_SECONDS).isAfter(now)) {
+                // Says only what the server knows: an alert went out. Whether anyone
+                // is coming is not something it can promise.
                 throw new RateLimitException(
-                        "Your alert was already sent. Your contacts have been told and help is on the way.");
+                        "Your alert was already sent. If no one has called you back, please call them or your local emergency number.");
             }
             existing.count++;
             existing.lastRequestAt = now;
@@ -70,6 +72,17 @@ public class SosRateLimiter implements SweepableRateLimiter {
             throw new RateLimitException(
                     "You have sent several alerts this hour. Please call your emergency contact directly.");
         }
+    }
+
+    /**
+     * The last alert reached no one, so the next press goes through instead of
+     * being told it was "already sent". The press still counts toward the hour.
+     */
+    public void forgetCooldown(UUID userId) {
+        windows.compute(userId, (k, existing) -> {
+            if (existing != null) existing.lastRequestAt = null;
+            return existing;
+        });
     }
 
     @Override

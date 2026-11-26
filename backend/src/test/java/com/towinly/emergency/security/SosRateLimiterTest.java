@@ -53,6 +53,43 @@ class SosRateLimiterTest {
     }
 
     @Test
+    void theAlreadySentMessage_promisesNothingItCannotKnow() {
+        limiter.check(elderId);
+
+        // The server knows an alert went out. It does not know anyone is coming.
+        assertThatThrownBy(() -> limiter.check(elderId))
+                .isInstanceOf(RateLimitException.class)
+                .hasMessageNotContaining("on the way");
+    }
+
+    @Test
+    void afterAnAlertThatReachedNoOne_theNextPressGoesThrough() {
+        limiter.check(elderId);
+        limiter.forgetCooldown(elderId);
+
+        assertThatCode(() -> limiter.check(elderId)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void forgettingTheCooldown_stillCountsThePressTowardTheHourlyCap() {
+        for (int i = 0; i < 5; i++) {
+            limiter.check(elderId);
+            limiter.forgetCooldown(elderId);
+        }
+
+        assertThatThrownBy(() -> limiter.check(elderId))
+                .isInstanceOf(RateLimitException.class)
+                .hasMessageContaining("call");
+    }
+
+    @Test
+    void forgettingTheCooldownOfSomeoneNeverSeen_tracksNothing() {
+        limiter.forgetCooldown(UUID.randomUUID());
+
+        assertThat(limiter.trackedKeys()).isZero();
+    }
+
+    @Test
     void sosAfterCooldownPasses_isAllowed() {
         limiter.check(elderId);
         clock.advanceSeconds(61);

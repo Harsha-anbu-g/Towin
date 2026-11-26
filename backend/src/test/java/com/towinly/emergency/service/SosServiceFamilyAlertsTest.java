@@ -108,6 +108,18 @@ class SosServiceFamilyAlertsTest {
     }
 
     @Test
+    void triggerSos_withOnlyAFamilyAlert_countsAsReachingSomeone() {
+        activeLinks(2);
+
+        SosService.SosOutcome outcome = sosService.triggerSos(elderId);
+
+        assertThat(outcome.familyAlerted()).isTrue();
+        assertThat(outcome.contactsTexted()).isZero();
+        assertThat(outcome.reachedAnyone()).isTrue();
+        verify(sosRateLimiter, never()).forgetCooldown(any());
+    }
+
+    @Test
     void triggerSos_withZeroLinks_writesNoRowAndDoesNotFail() {
         activeLinks(0);
 
