@@ -1,18 +1,15 @@
 # Security
 
-## On-demand security scans
+## Security scans
 
-Two security scans live in this repo. Both are **manual** — they run only when
-someone triggers them, never automatically on a push or pull request. This keeps
-the slow scans out of everyday CI while making it visible that they exist.
+Two security scans run in GitHub Actions on every push and pull request to
+`main`. You can also start either one by hand from
+**GitHub → Actions → (pick the workflow) → Run workflow**, or with the `gh` CLI:
 
-Run either from **GitHub → Actions → (pick the workflow) → Run workflow**, or with
-the `gh` CLI:
-
-| Scan | What it checks | How to run | Setup needed |
-|------|----------------|-----------|--------------|
-| **Security - Snyk (manual)** | Known vulnerabilities in backend (Maven) and frontend (npm) dependencies, plus Snyk Code static analysis | `gh workflow run security-snyk.yml` | One-time: add a `SNYK_TOKEN` repo secret (free token from <https://app.snyk.io/account>). Until then it skips-and-passes with a warning. |
-| **Security - SonarQube (self-hosted, manual)** | Code quality, bugs, and security hotspots across backend (with JaCoCo coverage) and frontend | `gh workflow run security-sonarqube.yml` | None. Boots a throwaway SonarQube server inside the job — no account, no secret. |
+| Scan | What it checks | Run by hand | Setup needed |
+|------|----------------|-------------|--------------|
+| **Security - Snyk** | Known vulnerabilities in backend (Maven) and frontend (npm) dependencies, plus Snyk Code static analysis | `gh workflow run security-snyk.yml` | One-time: add a `SNYK_TOKEN` repo secret (free token from <https://app.snyk.io/account>). Until then it skips the scan and passes with a warning. |
+| **Security - SonarQube (self-hosted)** | Code quality, bugs, and security hotspots across backend (with JaCoCo coverage) and frontend | `gh workflow run security-sonarqube.yml` | None. It boots a throwaway SonarQube server inside the job, with no account and no secret. |
 
 Both are **report-only**: findings appear in the run logs and never fail the run.
 The SonarQube server is ephemeral (discarded when the run ends), so its results
