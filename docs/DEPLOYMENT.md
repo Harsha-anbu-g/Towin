@@ -15,7 +15,7 @@ How the live site is wired up, what each piece costs, and how to redeploy or rec
 
 | Item | Value |
 |---|---|
-| Repo | `Harsha-anbu-g/Towin` |
+| Repo | `Harsha-anbu-g/Towinly` |
 | Production branch | `main` |
 | Active dev branch | `plan-5/reviews-trust-reports` |
 

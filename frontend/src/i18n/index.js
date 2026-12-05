@@ -1,5 +1,5 @@
 // English, French and Tamil for the website, without a library. Same design as
-// the iPhone app (ToWin-App src/i18n), so one sentence reads the same on both.
+// the iPhone app (Towinly-App src/i18n), so one sentence reads the same on both.
 //
 // The English sentence IS the key: pages call tr('Log out') and the French or
 // Tamil dictionary maps that exact sentence to its translation. A sentence the
